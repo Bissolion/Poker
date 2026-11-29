@@ -45,10 +45,37 @@ function equityVsClasses(hole, classes, iters = 1200, rng = Math.random) {
   }
   return n ? win / n : 0.5;
 }
+// Equity contra vários rivais, cada um com sua faixa (todos até o showdown)
+function equityVsMulti(hole, ranges, iters = 900, rng = Math.random) {
+  if (ranges.length === 1) return equityVsClasses(hole, ranges[0], iters, rng);
+  const prep = ranges.map(r => { const list = Object.keys(r).filter(c => r[c]); const w = list.map(c => CLASS_W(c) * r[c]); return { list, w, tw: w.reduce((a, b) => a + b, 0) }; });
+  if (prep.some(x => !x.list.length)) return 0.5;
+  const combosOf = cls => { const out = []; const a = rv(cls[0]), b = rv(cls[1]); for (let s1 = 0; s1 < 4; s1++) for (let s2 = 0; s2 < 4; s2++) { if (cls.length === 2) { if (s2 > s1) out.push([a * 4 + s1, b * 4 + s2]); } else if (cls[2] === 's') { if (s1 === s2) out.push([a * 4 + s1, b * 4 + s2]); } else if (s1 !== s2) out.push([a * 4 + s1, b * 4 + s2]); } return out; };
+  const cache = {};
+  let win = 0, n = 0;
+  for (let it = 0; it < iters * 4 && n < iters; it++) {
+    const used = new Set(hole), hands = [];
+    let ok = true;
+    for (const P of prep) {
+      let x = rng() * P.tw, k = 0; while (x > P.w[k]) { x -= P.w[k]; k++; }
+      const cs = cache[P.list[k]] || (cache[P.list[k]] = combosOf(P.list[k]));
+      const v = cs[Math.floor(rng() * cs.length)];
+      if (v.some(c => used.has(c))) { ok = false; break; }
+      v.forEach(c => used.add(c)); hands.push(v);
+    }
+    if (!ok) continue;
+    const board = [];
+    while (board.length < 5) { const c = Math.floor(rng() * 52); if (!used.has(c)) { used.add(c); board.push(c); } }
+    const me = evalHand([...hole, ...board]), best = Math.max(...hands.map(v => evalHand([...v, ...board])));
+    win += me > best ? 1 : me === best ? 1 / (1 + hands.filter(v => evalHand([...v, ...board]) === me).length) : 0; n++;
+  }
+  return n ? win / n : 0.5;
+}
 // Faixa de all-in de quem empurrou, pelas tabelas, no stack dele
 function shoveRange(depth, k) {
   const t = PUSH_MAX[Math.min(5, Math.max(1, k))] || {}, out = {};
-  for (const c in t) if (t[c] >= Math.max(1, Math.round(depth))) out[c] = 1;
+  // acima do maior stack das tabelas, usa a faixa mais funda que existe
+  for (let d = Math.max(1, Math.round(depth)); d >= 1 && !Object.keys(out).length; d--) for (const c in t) if (t[c] >= d) out[c] = 1;
   return out;
 }
 // Pagar um all-in com ICM: quanto de equity precisa, em fichas e em prêmio

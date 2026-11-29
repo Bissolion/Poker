@@ -104,6 +104,8 @@ function adviseDecision(g, seat, iters = 1500) {
 function judgeDecision(g, seat, d, type, to) {
   const L = d.L;
   if (type === 'call' && L.canCheck) type = 'check';
+  // all-in que não completa um aumento mínimo (sobrou pouco depois de pagar) é, na prática, um call
+  if (type === 'raise' && L.toCall > 0 && to >= L.maxTo && to - g.currentBet < (g.minRaise || g.bb)) type = 'call';
   const pctx = d.street === 'preflop' ? null : Object.assign(postflopCtx(g, seat), { real: true });
   let fb = d.street === 'preflop' ? gradePreflop(d.adv, type, L) : gradePostflop(d.info, type, L, d.street, pctx);
   const cb = d.info && (d.info.tips || []).find(x => x.k === 'cbet');
@@ -134,6 +136,13 @@ function replayHand(h, opts = {}) {
   }
   if (btn < 0) return { ok: false, why: 'botão' };
   g.button = (btn - 1 + seats.length) % seats.length;
+  // antes saem antes dos blinds: quem fica com menos que o blind posta só o que sobrou
+  const ante = {};
+  for (const a of h.posts.filter(x => x.kind === 'ante')) {
+    const p = g.players[idx[a.name]]; if (!p) continue;
+    const v = Math.min(a.amt, p.stack);
+    if (v < p.stack) { p.stack -= v; ante[a.name] = v; }
+  }
   g.startHand();
   if (g.button !== btn) return { ok: false, why: 'botão' };
   // cartas: herói, quem mostrou, o resto aleatório; o baralho entrega a mesa do histórico
@@ -144,10 +153,11 @@ function replayHand(h, opts = {}) {
   // antes: vão direto para o pote (não contam como aposta)
   for (const a of h.posts.filter(x => x.kind === 'ante')) {
     const p = g.players[idx[a.name]]; if (!p) continue;
+    if (a.name in ante) { p.committed += ante[a.name]; continue; }
     const v = Math.min(a.amt, p.stack); p.stack -= v; p.committed += v; if (p.stack === 0) p.allIn = true;
   }
   // confere os blinds postados
-  if (sbPost && g.players[idx[sbPost.name]].bet !== Math.min(sbPost.amt, h.seats.find(s => s.name === sbPost.name).stack)) return { ok: false, why: 'small blind' };
+  if (sbPost && g.players[idx[sbPost.name]].bet !== Math.min(sbPost.amt, h.seats.find(s => s.name === sbPost.name).stack - (ante[sbPost.name] || 0))) return { ok: false, why: 'small blind' };
   if (bbPost && g.players[idx[bbPost.name]].bet !== bbPost.amt && g.players[idx[bbPost.name]].stack > 0) return { ok: false, why: 'big blind' };
   const heroSeat = idx[h.hero], decisions = [], recs = [], flags = {};
   const startStack = h.seats.find(s => s.name === h.hero).stack;

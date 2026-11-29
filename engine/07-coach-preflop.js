@@ -82,6 +82,22 @@ function preflopAdvice(g, seat) {
       return { rec, why, s, combo, cls, pos, push: true, depth: D, max: null, icm: sp, freq: null };
     }
   }
+  // all-in curto na sua frente (sem prêmios em jogo): compara a equity contra a faixa de all-in com as pot odds
+  if (shoveFacing && !g.payouts) {
+    const shover = g.players.find(q => q.seat !== seat && !q.folded && q.allIn && q.bet === g.currentBet);
+    const sd = shover ? (shover.stack + shover.bet) / g.bb : 99;
+    if (shover && sd <= 30 && L.toCall > 0) {
+      // outros que já puseram fichas nesse all-in (call ou all-in menor) jogam com faixas fortes
+      const callers = g.players.filter(q => q !== shover && q.seat !== seat && !q.folded && q.committed > g.bb * 2 && q.bet >= Math.min(g.currentBet, q.bet + q.stack) && (q.allIn || q.bet === g.currentBet));
+      // all-in depois de 3-bet/4-bet vem de faixa bem mais forte que a de um all-in direto
+      const strong = { AA: 1, KK: 1, QQ: 1, JJ: 0.5, AKs: 1, AKo: 1, AQs: 0.5 };
+      const eq = equityVsMulti(p.hole, [g.raises >= 3 ? strong : shoveRange(sd, behindOf(g, shover.seat)), ...callers.map(c => shoveRange(Math.max(sd, (c.stack + c.bet) / g.bb), 5))], 900);
+      const need = L.toCall / (g.pot() + L.toCall), P = x => Math.round(x * 100) + '%';
+      const rec = eq >= need ? 'call' : 'fold';
+      const why = tx`Contra um all-in de ${String(Math.round(sd * 10) / 10).replace(".", DEC)} BB${callers.length ? tx` com ${callers.length} call na frente` : ''}, ${combo} tem cerca de ${P(eq)} de equity. Pagar custa ${L.toCall} para um pote de ${g.pot() + L.toCall}: precisa de ${P(need)}. ${rec === 'call' ? tx`Dá para pagar.` : tx`Desistir é o certo.`}`;
+      return { rec, why, s, combo, cls, pos, push: true, depth: D, max: null, freq: null };
+    }
+  }
   if (g.payouts && depth <= PUSH_DEPTH && g.raises === 0) {
     const sp = icmPushSpot(g, seat, g.payouts);
     if (sp) {

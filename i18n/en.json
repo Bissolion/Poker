@@ -1059,5 +1059,9 @@
  "o coach comenta cada decisão": "the coach comments on every decision",
  "{0} partidas lançadas": "{0} games logged",
  "lance seu saldo": "enter your balance",
- "Para jogar partidas inteiras desses formatos, use <b>Heads-up</b> ou <b>Spin & Go</b> em Jogo rápido, no Início.": "To play full games in these formats, use <b>Heads-up</b> or <b>Spin & Go</b> under Quick game, on Home."
+ "Para jogar partidas inteiras desses formatos, use <b>Heads-up</b> ou <b>Spin & Go</b> em Jogo rápido, no Início.": "To play full games in these formats, use <b>Heads-up</b> or <b>Spin & Go</b> under Quick game, on Home.",
+ "Contra um all-in de {0} BB{1}, {2} tem cerca de {3} de equity. Pagar custa {4} para um pote de {5}: precisa de {6}. {7}": "Against a {0} BB all-in{1}, {2} has about {3} equity. Calling costs {4} for a pot of {5}: you need {6}. {7}",
+ " com {0} call na frente": " with {0} caller(s) ahead",
+ "Dá para pagar.": "You can call.",
+ "Desistir é o certo.": "Folding is right."
 }
