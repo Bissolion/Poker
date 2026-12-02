@@ -40,7 +40,7 @@ function renderSetup() {
       <label class="switch" for="adaptOn">${tx`Bots que se adaptam: depois de 50 mãos, eles exploram suas tendências`} <input type="checkbox" id="adaptOn" ${prefs.adapt ? 'checked' : ''}></label>
       <label class="switch" for="strOn">Mostrar a leitura da mão e da mesa (força, combinação, projetos) <input type="checkbox" id="strOn" ${prefs.showStrength ? 'checked' : ''}></label>
     </div>
-    <div class="setup-block install"><h3>App no celular</h3>${installHTML}<p class="ver">${tx`Versão de ${typeof MESA_VER !== 'undefined' ? MESA_VER.slice(8, 10) + '/' + MESA_VER.slice(5, 7) + ' ' + MESA_VER.slice(11) : '–'}`}</p></div>`;
+    <div class="setup-block install"><h3>App no celular</h3>${installHTML}<p class="ver">${tx`Versão ${typeof MESA_VER !== 'undefined' ? MESA_VER : '–'}`}</p></div>`;
   $('setupBody').innerHTML = setupMode === 'prefs' ? prefsBlock : newBlock;
   $('setupBody').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = k === 'per' || k === 'spinPer' ? +b.dataset.v : b.dataset.v;

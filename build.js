@@ -16,8 +16,8 @@ const ui = `(() => {\n${join('ui', '.js')}})();`;
 const en = fs.existsSync(path.join(dir, 'i18n/en.json')) ? JSON.stringify(JSON.parse(read('i18n/en.json'))) : '{}';
 // Idioma escolhido (ou o do aparelho) antes do motor carregar; trocar de idioma recarrega a página
 const langScript = `<script>var POKER_LANG = (function () { try { var v = localStorage.getItem('mesa-treino-lang'); if (v) return v; } catch (e) {} return /^pt/i.test(navigator.language || 'pt') ? 'pt' : 'en'; })(); document.documentElement.lang = POKER_LANG === 'en' ? 'en' : 'pt-BR'; var POKER_EN = ${en.replace(/<\//g, '<\\/')};</script>`;
-// data da versão (horário de Brasília), mostrada em Ajustes para saber se o app atualizou
-const built = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+// versão = resumo do conteúdo (igual em qualquer máquina), mostrada em Ajustes para saber se o app atualizou
+const built = crypto.createHash('sha256').update(read('ui/head.html') + read('ui/estilo.css') + read('ui/corpo.html') + engine + ui + en).digest('hex').slice(0, 7);
 const verScript = `<script>var MESA_VER = '${built}';</script>`;
 const page = `${read('ui/head.html')}<style>\n${read('ui/estilo.css')}</style>\n\n${read('ui/corpo.html')}\n${langScript}\n${verScript}\n<script>${engine}</script>\n<script>\n${ui}\n</script>\n`;
 fs.writeFileSync(path.join(dir, 'mesa-de-treino.html'), page);
