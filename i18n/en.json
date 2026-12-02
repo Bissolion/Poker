@@ -1089,5 +1089,22 @@
  "Por quê e tamanho": "Why and sizing",
  "Mostrar mais ({0})": "Show more ({0})",
  "Como contar rápido": "How to count fast",
- "Versão {0}": "Version {0}"
+ "Versão {0}": "Version {0}",
+ "Dar as cartas": "Deal",
+ "Os bots esperam você": "The bots are waiting for you",
+ "O coach comenta cada decisão sua assim que a mão começar.": "The coach comments on every decision once the hand starts.",
+ "Coach pronto": "Coach ready",
+ "Ele comenta cada decisão sua.": "It comments on every decision you make.",
+ "All-in": "All-in",
+ "Agora é com as cartas.": "Now it's up to the cards.",
+ "Ajuda ao vivo desligada: a análise vem depois.": "Live help is off: the analysis comes afterwards.",
+ "Dica: {0}": "Tip: {0}",
+ "equity {0}": "equity {0}",
+ "Nesta mão: {0} boas, {1} ok, {2} erros.": "This hand: {0} good, {1} ok, {2} mistakes.",
+ "Mão encerrada": "Hand over",
+ "Você não decidiu nada nesta mão.": "You made no decisions this hand.",
+ "Sua mão: {0}": "Your hand: {0}",
+ "Análise": "Analysis",
+ "Voltar ao início": "Back to home",
+ "Mesa pronta": "Table ready"
 }

@@ -129,6 +129,11 @@ const raiseLabelFor = (L, to) => to >= L.maxTo ? `All-in<small>${L.maxTo}</small
 
 function renderActions() {
   const g = game, el = $('actions');
+  if (waitingDeal) {
+    el.innerHTML = `<div class="lobby-act"><button class="next deal-btn" id="btnDeal" type="button">${tx`Dar as cartas`}</button></div>`;
+    $('btnDeal').onclick = startDeal;
+    return;
+  }
   if (anim) { el.innerHTML = `<div class="status"><b>All-in.</b> Revelando as cartas…</div>`; return; }
   if (g.handOver) {
     const r = g.result, net = r.net[0], h = g.players[0], w = r.winners.slice().sort((a, b) => b.amount - a.amount);
@@ -157,7 +162,7 @@ function renderActions() {
         <button class="next" id="btnNext" type="button">${nextLabel}</button>
       </div>
     </div>`;
-    $('btnNext').onclick = () => tour && tour.over ? newGame(cfg) : nextHand();
+    $('btnNext').onclick = () => { if (tour && tour.over) { newGame(cfg); startDeal(); } else nextHand(); };
     $('btnReplay').onclick = () => openStudyAfter('hands', () => { replay = { idx: 0, i: firstStep(hands[0]), showAll: false }; });
     return;
   }
@@ -212,6 +217,7 @@ const REC_PT = { fold: tx`desistir`, check: tx`passar`, call: tx`pagar`, raise: 
 const ANIM_ST = { 0: tx`antes do flop`, 3: tx`no flop`, 4: tx`no turn` };
 function renderLive() {
   const el = $('live'), g = game, h = g.players[0];
+  if (waitingDeal) { el.innerHTML = `<p class="muted">${tx`O coach comenta cada decisão sua assim que a mão começar.`}</p>`; return; }
   if (anim) {
     if (!anim.eq) { el.innerHTML = `<div class="kv"><span>Showdown</span><b>${anim.len === 5 ? 'River' : ''}</b></div><p class="muted">Todas as cartas na mesa. Veja quem ganhou.</p>`; return; }
     const rows = anim.live.map((s, k) => `<div class="eqrow${s === 0 ? ' me' : ''}"><span>${g.players[s].name}</span><span class="bar"><i style="width:${anim.eq[k] * 100}%"></i></span><b>${pct(anim.eq[k])}</b></div>`).join('');
@@ -273,11 +279,13 @@ const GRADE_PT = { good: tx`Boa`, ok: 'Ok', bad: tx`Erro` };
 const fbHTML = f => `<div class="fb-item ${f.grade}"><span class="pill ${f.grade}">${GRADE_PT[f.grade]}</span><span class="fb-title">${f.title}</span><span class="fb-meta">${tx`${f.street} · você: ${f.act}`}</span><span class="fb-text">${f.text}</span>${f.why && f.why !== f.text ? `<span class="fb-why"><b>${tx`Por quê`}</b>${f.why}</span>` : ''}${f.sizing ? `<span class="fb-size ${f.sizing.grade}"><b>Tamanho</b>${f.sizing.text}</span>` : ''}</div>`;
 function renderFb() {
   const el = $('fb');
+  if (waitingDeal) { el.innerHTML = ''; return; }
   if (!handFb.length) { el.innerHTML = game.handOver || game.players[0].folded ? '' : `<p class="muted">Depois de cada jogada sua, a análise aparece aqui.</p>`; return; }
   el.innerHTML = handFb.slice().reverse().map(fbHTML).join('');
 }
 const STREET_LEN = { Flop: 3, Turn: 4, River: 5 };
 function renderLog() {
+  if (waitingDeal) { $('log').innerHTML = ''; return; }
   let items = game.log.filter(l => l.hand === game.handNo);
   if (anim) items = items.filter(l => !['show', 'win', 'info'].includes(l.kind) && !(l.kind === 'street' && STREET_LEN[l.text.split(':')[0]] > anim.len));
   $('log').innerHTML = items.map(l => `<li class="${l.kind}">${l.text}</li>`).join('');
@@ -288,4 +296,33 @@ function renderLog() {
 function tipsHTML(tips) {
   if (!tips || !tips.length) return '';
   return `<div class="tips">${tips.map(t => `<div class="tip"><span>${t.text}</span>${t.breakdown ? `<div class="rbreak">${t.breakdown.map(x => `<div class="rb-row"><span>${x.name}</span><span class="bar"><i style="width:${x.p * 100}%"></i></span><b>${pct(x.p)}</b></div>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+}
+
+// Faixa do coach no celular: o essencial da decisão sem rolar a tela; toque para ver a análise completa
+function renderStrip() {
+  const el = $('cstrip'); if (!el) return;
+  const g = game, h = g.players[0];
+  let kind = '', main = '', sub = '';
+  if (waitingDeal) { kind = 'tip'; main = tx`Coach pronto`; sub = tx`Ele comenta cada decisão sua.`; }
+  else if (anim) { kind = 'tip'; main = tx`All-in`; sub = tx`Agora é com as cartas.`; }
+  else if (g.toAct === 0 && decision && !g.handOver) {
+    const d = decision;
+    if (!liveHelp) { kind = 'tip'; main = tx`Sua vez`; sub = tx`Ajuda ao vivo desligada: a análise vem depois.`; }
+    else {
+      kind = 'tip';
+      main = tx`Dica: ${d.adv && d.adv.push && d.rec === 'raise' ? 'all-in' : REC_PT[d.rec]}`;
+      sub = d.street === 'preflop' ? `${d.adv.combo} · ${d.adv.scTxt || E.POS_LABEL[d.adv.pos]}` : `${d.info.made} · ${tx`equity ${pct(d.info.eq)}`}${d.info.toCall ? ' · ' + tx`precisa ${pct(d.info.need)}` : ''}`;
+    }
+  } else if (handFb.length) {
+    const f = handFb[handFb.length - 1];
+    kind = f.grade; main = `${GRADE_PT[f.grade]}: ${f.title}`;
+    const n = { good: 0, ok: 0, bad: 0 }; handFb.forEach(x => n[x.grade]++);
+    sub = g.handOver ? tx`Nesta mão: ${n.good} boas, ${n.ok} ok, ${n.bad} erros.` : f.text;
+  } else if (g.handOver) { main = tx`Mão encerrada`; sub = tx`Você não decidiu nada nesta mão.`; }
+  else {
+    const made = g.board.length ? E.handName(E.evalHand([...h.hole, ...g.board])) : E.comboName(h.hole[0], h.hole[1]);
+    main = tx`Sua mão: ${made}`; sub = h.folded ? tx`Você está fora desta mão.` : tx`Aguardando sua vez.`;
+  }
+  el.className = 'cstrip ' + kind;
+  el.innerHTML = `<span class="cs-dot" aria-hidden="true"></span><span class="cs-txt"><b>${main}</b><span>${sub}</span></span><span class="cs-more">${tx`Análise`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></span>`;
 }

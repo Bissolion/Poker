@@ -26,6 +26,8 @@ async function loop() {
     const h = game.players[0];
     await sleep(h.folded || h.allIn ? speed().think * 0.45 : speed().think);
     if (my !== loopId) return;
+    // longe da mesa, os bots esperam você voltar
+    while (view !== 'table') { await sleep(300); if (my !== loopId) return; }
     doAct(s, E.botDecide(game, s));
   }
 }

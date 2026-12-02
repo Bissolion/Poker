@@ -12,7 +12,7 @@ let quickArm = null;
 const navStack = [];
 let HIST = true, ignorePop = 0;
 try { history.replaceState({ mt: 0 }, ''); } catch (e) { HIST = false; }
-function snap() { return { view, studyTab, last: { ...LAST_TAB }, realSel, replay, drill, bankEdit, setup: !$('setup').hidden, y: window.scrollY }; }
+function snap() { return { view, studyTab, last: { ...LAST_TAB }, realSel, replay, drill, bankEdit, setup: !$('setup').hidden, coach: document.body.classList.contains('cp-open'), y: window.scrollY }; }
 function navPush() {
   navStack.push(snap());
   if (navStack.length > 60) navStack.shift();
@@ -21,6 +21,7 @@ function navPush() {
 function restoreSnap(s) {
   realSel = s.realSel; replay = s.replay; drill = s.drill; bankEdit = s.bankEdit; Object.assign(LAST_TAB, s.last);
   $('setup').hidden = !s.setup;
+  openCoach(s.coach);
   showView(s.view, s.view === 'train' || s.view === 'mine' ? s.studyTab : null);
   requestAnimationFrame(() => window.scrollTo(0, s.y || 0));
 }
@@ -37,6 +38,7 @@ function go(v, tab) { navPush(); showView(v, tab); }
 function showView(v, tab) {
   if ((v === 'train' || v === 'mine') && tab && TAB_GROUP[tab] === v) LAST_TAB[v] = tab;
   const changed = view !== v;
+  if (v !== 'table' && document.body.classList.contains('cp-open')) openCoach(false);
   view = v;
   $('vHome').hidden = v !== 'home';
   $('vTable').hidden = v !== 'table';
@@ -82,7 +84,7 @@ function topLeak() {
 
 function heroBlock() {
   const g = game;
-  if (!g) return `
+  if (!g || waitingDeal) return `
     <div class="hero-felt"><div class="hf-in">
       <p class="hf-kicker">${tx`Sua próxima mesa`}</p>
       <p class="hf-big">${cfg.table === 'spin' ? 'Spin & Go' : cfg.table === 'hu' ? 'Heads-up' : cfg.format === 'tourney' ? tx`Torneio` : 'Cash 5/10'}</p>

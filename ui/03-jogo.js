@@ -18,7 +18,7 @@ function actKindOf(t) {
 // ---- jogo ----
 let game = null, tour = null, gameId = 0;
 const handKey = () => `${gameId}:${game.handNo}`;
-let decision = null, handFb = [], flags = {}, loopId = 0, counted = false, raiseTo = 0;
+let decision = null, handFb = [], flags = {}, loopId = 0, counted = false, raiseTo = 0, waitingDeal = false;
 let runout = null, anim = null, lastOut = [], strOpen = false, readCache = { key: '' };
 let studyTab = 'hands', replay = null, rangeSt = { pos: null, scn: 'open', sel: null, hu: null, opener: null, depth: 10 };
 let handFilter = null;
@@ -38,8 +38,12 @@ function newGame(c) {
   if (payouts) game.payouts = payouts;
   tour = tourney ? { per: spin ? (c.spinPer || 4) : c.per, hands: 0, level: 0, over: false, place: null, n: game.n, flash: false, payouts, mult: spin ? spinMultiplier() : null } : null;
   replay = null; lastOut = []; rangeSt.hu = null;
-  nextHand();
+  // a mesa espera você: nada acontece até tocar em "Dar as cartas"
+  ++loopId; decision = null; handFb = []; anim = null; runout = null;
+  waitingDeal = true;
+  if (view === 'table') render();
 }
+function startDeal() { if (!waitingDeal) return; waitingDeal = false; nextHand(); }
 
 // ---- cartas ----
 const card = (c, size, extra = '') => `<div class="card ${size} su${E.suitOf(c)} ${extra}" aria-label="${E.cardStr(c)}"><span class="r">${E.RANK_CH[E.rankOf(c)]}</span><span class="s">${SYM[E.suitOf(c)]}</span></div>`;
@@ -72,7 +76,7 @@ function tableHTML(v, heroSize) {
   const mk = c => v.made && v.made.has(c) ? 'made' : '';
   let b = v.board.map((c, k) => card(c, 'md', (v.hl.has(c) ? 'hl' : mk(c)) + (v.newFrom != null && k >= v.newFrom ? ' flip' : ''))).join('');
   for (let k = v.board.length; k < 5; k++) b += slot();
-  html += `<div class="center">
+  html += v.lobby ? `<div class="center lobby"><div class="lobby-card"><b>${tx`Mesa pronta`}</b><span>${cfgLine(cfg)}</span><span>${tx`Os bots esperam você`}</span></div></div>` : `<div class="center">
     ${v.pot ? `<div class="potline">Pote <span>${v.pot}</span></div>` : ''}
     <div class="board">${b}</div>
     <div class="street">${v.street}</div>
@@ -89,6 +93,11 @@ function tableHTML(v, heroSize) {
 function winningCards() {
   const r = game.result; if (!r || !r.showdown || anim) return new Set();
   return new Set(r.winners.flatMap(w => game.players[w.seat].hole));
+}
+function lobbyView() {
+  const g = game;
+  return { lobby: true, seats: g.players.map((p, i) => ({ name: p.name, label: p.profile ? p.profile.label : '', pos: '', stack: p.stack, bet: 0, folded: false, allIn: false, out: p.out, tag: '', hole: [], mode: 'none', turn: false, win: false, eq: null })),
+    board: [], pot: 0, street: '', hl: new Set(), newFrom: null, made: null };
 }
 function liveView() {
   const g = game, r = anim ? null : g.result, winners = new Set(r ? r.winners.map(w => w.seat) : []);

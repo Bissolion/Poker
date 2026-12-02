@@ -13,16 +13,23 @@
 <section class="view home" id="vHome" aria-label="Início" hidden></section>
 
 <div class="app view" id="vTable" hidden>
-  <div class="tbar"><div class="statusbar" id="statusbar"></div><button class="ghost" id="btnGame" type="button">Novo jogo</button></div>
+  <div class="tbar">
+    <button class="ghost icon-btn tback" id="tBack" type="button" aria-label="Voltar ao início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="statusbar" id="statusbar"></div>
+    <button class="ghost" id="btnGame" type="button">Novo jogo</button>
+  </div>
 
   <div class="tmain">
     <div class="strbar" id="strBar"></div>
     <section class="table" id="table" aria-label="Mesa"></section>
   </div>
 
-  <div class="tside">
+  <button type="button" class="cstrip" id="cstrip" aria-controls="cpanel" aria-expanded="false"></button>
+
   <section class="panel actions" id="actions" aria-live="polite"></section>
 
+  <div class="cpanel" id="cpanel">
+  <div class="cp-head"><span class="cp-grab" aria-hidden="true"></span><button class="ghost" id="cpClose" type="button">Fechar</button></div>
   <section class="panel coach">
     <div class="coach-head">
       <h2>Coach</h2>
@@ -52,6 +59,7 @@
   </div>
 
 </div>
+<div class="cp-backdrop" id="cpBackdrop" hidden></div>
 
 <div class="sheet" id="setup" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="setupTitle">

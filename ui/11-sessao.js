@@ -45,12 +45,18 @@ $('strBar').addEventListener('click', e => {
   const f = $('strBar').querySelector(strOpen ? '.str-x' : '.str'); if (f) f.focus();
 });
 $('btnGame').onclick = () => openSetup('new');
+$('tBack').onclick = () => go('home');
+// análise completa do coach: folha que sobe de baixo no celular
+function openCoach(on) { document.body.classList.toggle('cp-open', !!on); $('cpBackdrop').hidden = !on; $('cstrip').setAttribute('aria-expanded', String(!!on)); if (on) $('cpanel').scrollTop = 0; }
+$('cstrip').onclick = () => { navPush(); openCoach(true); };
+$('cpClose').onclick = () => navBack(() => openCoach(false));
+$('cpBackdrop').onclick = () => navBack(() => openCoach(false));
 $('btnPrefs').onclick = () => openSetup('prefs');
 $('btnSetupClose').onclick = () => navBack(closeSetup);
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (t.dataset.tab === studyTab) return; navPush(); studyTab = t.dataset.tab; LAST_TAB[t.dataset.group] = studyTab; renderStudy(); window.scrollTo(0, 0); });
 $('setup').addEventListener('click', e => { if (e.target.id === 'setup') navBack(closeSetup); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('setup').hidden) navBack(closeSetup); if (strOpen) { strOpen = false; renderTable(); } return; }
+  if (e.key === 'Escape') { if (!$('setup').hidden) navBack(closeSetup); else if (document.body.classList.contains('cp-open')) navBack(() => openCoach(false)); if (strOpen) { strOpen = false; renderTable(); } return; }
   if (view !== 'mine') return;
   if (studyTab === 'hands' && replay && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const n = hands[replay.idx].snaps.length;

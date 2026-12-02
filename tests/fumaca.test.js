@@ -23,6 +23,7 @@ async function run(browser, lang) {
   const largura = async () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   let maos = 0, lateral = false;
   await page.click('[data-go=table]');
+  await page.click('#btnDeal');
   for (let i = 0; i < 3000 && maos < 10; i++) {
     if (await largura()) lateral = true;
     if (await page.locator('#btnNext').count()) { maos++; await page.click('#btnNext'); continue; }
@@ -39,6 +40,7 @@ async function run(browser, lang) {
   const coleta = async () => { if (lang !== 'en') return; const xs = await page.evaluate(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el || el.closest('[hidden],script,style')) continue; const v = n.nodeValue.trim(); if (v) out.push(v); } document.querySelectorAll('[aria-label]').forEach(e => out.push(e.getAttribute('aria-label'))); return out; }); xs.forEach(x => { if (PT.test(x.replace(/Seu Zé|Português/g, ''))) resto.add(x); }); };
   await coleta();
   await page.click('#btnGame'); await coleta(); await page.click('#btnSetupClose');
+  await page.click('#tBack'); await page.waitForTimeout(150);
   await page.click('#btnPrefs'); await coleta(); await page.click('#btnSetupClose');
   await page.click('[data-go=home]'); if (await largura()) lateral = true; await coleta();
   for (const aba of ['hands', 'ranges', 'quiz', 'drills', 'session', 'terms', 'real', 'bank']) {
