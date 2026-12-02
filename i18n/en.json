@@ -1082,5 +1082,11 @@
  "Tempo médio: <b>{0} s</b> por mão. Na mesa real você tem uns 15 s; a meta aqui é ficar abaixo de 5.": "Average time: <b>{0} s</b> per hand. At a real table you have about 15 s; the goal here is under 5.",
  "quantos jogadores ainda falam depois de você": "how many players still act after you",
  "Quantos jogadores ainda falam depois de você?": "How many players still act after you?",
- "e abre cerca de": "and open about"
+ "e abre cerca de": "and open about",
+ "GGPoker": "GGPoker",
+ "Na mesa": "At the table",
+ "Rever a mão": "Replay hand",
+ "Por quê e tamanho": "Why and sizing",
+ "Mostrar mais ({0})": "Show more ({0})",
+ "Como contar rápido": "How to count fast"
 }

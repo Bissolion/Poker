@@ -15,8 +15,12 @@
 <div class="app view" id="vTable" hidden>
   <div class="tbar"><div class="statusbar" id="statusbar"></div><button class="ghost" id="btnGame" type="button">Novo jogo</button></div>
 
-  <section class="table" id="table" aria-label="Mesa"></section>
+  <div class="tmain">
+    <div class="strbar" id="strBar"></div>
+    <section class="table" id="table" aria-label="Mesa"></section>
+  </div>
 
+  <div class="tside">
   <section class="panel actions" id="actions" aria-live="polite"></section>
 
   <section class="panel coach">
@@ -45,6 +49,7 @@
       <div id="adaptBox"></div>
     </div>
   </details>
+  </div>
 
 </div>
 
@@ -61,10 +66,10 @@
     <button class="tab" role="tab" data-tab="quiz" data-group="train" type="button">Quiz</button>
     <button class="tab" role="tab" data-tab="ranges" data-group="train" type="button">Faixas</button>
     <button class="tab" role="tab" data-tab="terms" data-group="train" type="button">Termos</button>
-    <button class="tab" role="tab" data-tab="real" data-group="mine" type="button">Minhas mãos</button>
+    <button class="tab" role="tab" data-tab="real" data-group="mine" type="button">GGPoker</button>
     <button class="tab" role="tab" data-tab="bank" data-group="mine" type="button">Banca</button>
     <button class="tab" role="tab" data-tab="session" data-group="mine" type="button">Evolução</button>
-    <button class="tab" role="tab" data-tab="hands" data-group="mine" type="button">Mãos na mesa</button>
+    <button class="tab" role="tab" data-tab="hands" data-group="mine" type="button">Na mesa</button>
   </div>
   <div class="study" id="studyBody"></div>
 </section>

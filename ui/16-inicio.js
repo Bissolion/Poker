@@ -7,7 +7,34 @@ const VIEW_HASH = { home: 'inicio', table: 'mesa', train: 'treinar', mine: 'meu-
 const HASH_VIEW = Object.fromEntries(Object.entries(VIEW_HASH).map(([k, v]) => [v, k]));
 let quickArm = null;
 
-function go(v, tab) {
+// ---- Histórico: o botão voltar do celular e do navegador volta uma tela de cada vez ----
+// Antes de cada mudança de tela guardamos uma foto do estado; voltar restaura a foto anterior.
+const navStack = [];
+let HIST = true, ignorePop = 0;
+try { history.replaceState({ mt: 0 }, ''); } catch (e) { HIST = false; }
+function snap() { return { view, studyTab, last: { ...LAST_TAB }, realSel, replay, drill, bankEdit, setup: !$('setup').hidden, y: window.scrollY }; }
+function navPush() {
+  navStack.push(snap());
+  if (navStack.length > 60) navStack.shift();
+  if (HIST) { try { history.pushState({ mt: navStack.length }, ''); } catch (e) { HIST = false; } }
+}
+function restoreSnap(s) {
+  realSel = s.realSel; replay = s.replay; drill = s.drill; bankEdit = s.bankEdit; Object.assign(LAST_TAB, s.last);
+  $('setup').hidden = !s.setup;
+  showView(s.view, s.view === 'train' || s.view === 'mine' ? s.studyTab : null);
+  requestAnimationFrame(() => window.scrollTo(0, s.y || 0));
+}
+// botão voltar do aparelho/navegador
+window.addEventListener('popstate', () => { if (ignorePop > 0) { ignorePop--; return; } const s = navStack.pop(); if (s) restoreSnap(s); });
+// voltar uma tela pelo app: restaura na hora e acerta o histórico do navegador depois
+function navBack(fallback) {
+  if (navStack.length) {
+    restoreSnap(navStack.pop());
+    if (HIST) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
+  } else if (fallback) fallback();
+}
+function go(v, tab) { navPush(); showView(v, tab); }
+function showView(v, tab) {
   if ((v === 'train' || v === 'mine') && tab && TAB_GROUP[tab] === v) LAST_TAB[v] = tab;
   const changed = view !== v;
   view = v;
@@ -20,13 +47,13 @@ function go(v, tab) {
     studyTab = LAST_TAB[v];
     document.querySelectorAll('.tab').forEach(t => { t.hidden = t.dataset.group !== v; });
     renderStudy();
+    const at = document.querySelector(`.tab[data-tab="${studyTab}"]`); if (at && at.scrollIntoView) at.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   } else if (v === 'table') {
     if (!game) newGame(cfg); else render();
   } else renderHome();
   try { if (location.hash !== '#' + VIEW_HASH[v]) history.replaceState(null, '', '#' + VIEW_HASH[v]); } catch (e) {}
   if (changed) window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', () => { const v = HASH_VIEW[location.hash.slice(1)]; if (v && v !== view) go(v); });
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 
 const TABLE_TXT = () => ({ '6': tx`6 jogadores`, '9': tx`9 jogadores`, hu: 'Heads-up', spin: 'Spin & Go' });
@@ -116,7 +143,7 @@ function renderHome() {
     quickArm = null;
     cfg = { ...cfg, ...q.c }; newGame(cfg); go('table');
   });
-  $('hDrill').onclick = () => { drill = { type: sug, i: 0, res: [], streak: 0 }; nextDrill(); go('train', 'drills'); };
+  $('hDrill').onclick = () => { navPush(); drill = { type: sug, i: 0, res: [], streak: 0 }; nextDrill(); showView('train', 'drills'); };
   el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => go('mine', b.dataset.m));
   el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => go('train', b.dataset.s));
   // dados que vêm do armazenamento do aparelho chegam depois
@@ -141,4 +168,4 @@ function weekNow() {
   return { h: hs.length, d: ds.length, good: ds.length ? ds.filter(d => d.g === 'good').length / ds.length : 0 };
 }
 
-go(HASH_VIEW[location.hash.slice(1)] || 'home');
+showView(HASH_VIEW[location.hash.slice(1)] || 'home');

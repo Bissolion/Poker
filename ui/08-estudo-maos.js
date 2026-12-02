@@ -1,5 +1,6 @@
 // ---- Estudo ----
 function openStudy(tab) { go(TAB_GROUP[tab] || 'train', tab); }
+function openStudyAfter(tab, change) { navPush(); change(); showView(TAB_GROUP[tab] || 'train', tab); }
 function renderStudy() {
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === studyTab));
   if (studyTab === 'hands') renderHands();
@@ -42,7 +43,7 @@ function renderHands() {
       <span class="hr-net ${h.net > 0 ? 'pos-t' : h.net < 0 ? 'neg-t' : ''}">${signed(h.net)}</span>
     </button>`).join('')}</div>`;
   const hf = $('hfAll'); if (hf) hf.onclick = () => { handFilter = null; renderHands(); };
-  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const k = +b.dataset.h; replay = { idx: k, i: firstStep(hands[k]), showAll: false }; renderHands(); });
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const k = +b.dataset.h; navPush(); replay = { idx: k, i: firstStep(hands[k]), showAll: false }; renderHands(); });
 }
 function nextMistake(h, from) { for (let k = from + 1; k < h.snaps.length; k++) { const f = h.snaps[k].fb; if (f && f.grade !== 'good') return k; } return -1; }
 function renderReplay() {
@@ -65,7 +66,7 @@ function renderReplay() {
       <button class="chip" id="rpErr" type="button" ${nm < 0 ? 'disabled' : ''}>Próximo erro →</button>
     </div>`;
   const go = k => { replay.i = Math.max(0, Math.min(n - 1, k)); renderReplay(); };
-  $('rpBack').onclick = () => { if (replay.back) return replay.back(); replay = null; renderHands(); };
+  $('rpBack').onclick = () => navBack(() => { if (replay.back) return replay.back(); replay = null; renderHands(); });
   $('rpFirst').onclick = () => go(0); $('rpPrev').onclick = () => go(i - 1);
   $('rpNext').onclick = () => go(i + 1); $('rpLast').onclick = () => go(n - 1);
   $('rpErr').onclick = () => { if (nm >= 0) go(nm); };

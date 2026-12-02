@@ -50,8 +50,13 @@ async function run(browser, lang) {
     if (aba === 'ranges') for (const scn of ['open', 'vsopen', 'vs3bet', 'push']) { const b = page.locator(`[data-scn=${scn}]`); if (await b.count()) { await b.click(); await page.locator('[data-n]').nth(30).click(); await coleta(); } }
     if (aba === 'drills') for (const dr of ['abrir', 'pushfold', 'cbet', 'river']) { await page.click(`[data-dr=${dr}]`); for (let k = 0; k < 3; k++) { await coleta(); await page.locator('[data-da]').nth(k % 3).click(); await coleta(); await page.click('#drNext'); } await page.click('#drBack'); }
   }
+  // voltar do aparelho: sai do treino e volta para a lista, depois para a seção anterior
+  await page.click('[data-go=train]'); await page.click('[data-tab=drills]'); await page.click('[data-dr=posicao]');
+  await page.goBack(); await page.waitForTimeout(200);
+  const navOk = await page.evaluate(() => document.body.dataset.view === 'train' && !!document.querySelector('[data-dr=posicao]'));
   await ctx.close();
   const falhas = [];
+  if (!navOk) falhas.push('voltar não saiu do treino');
   if (maos < 10) falhas.push(`só ${maos} mãos jogadas`);
   if (lateral) falhas.push('rolagem lateral em 360 px');
   if (erros.length) falhas.push('erros: ' + erros.slice(0, 3).join(' | '));

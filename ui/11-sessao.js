@@ -8,7 +8,7 @@ function renderSession() {
   $('studyBody').innerHTML = `
     <div class="stats">
       <div class="stat"><div class="v">${s.hands}</div><div class="l">Mãos</div></div>
-      <div class="stat"><div class="v ${s.net > 0 ? 'pos' : s.net < 0 ? 'neg' : ''}">${signed(s.net)}</div><div class="l">Saldo no cash</div><div class="h">${Math.round(s.net / 10)} big blinds</div></div>
+      <div class="stat"><div class="v ${s.net > 0 ? 'pos-t' : s.net < 0 ? 'neg-t' : ''}">${signed(s.net)}</div><div class="l">Saldo no cash</div><div class="h">${Math.round(s.net / 10)} big blinds</div></div>
       <div class="stat"><div class="v">${pc(s.good, n)}</div><div class="l">Decisões boas</div><div class="h">${tx`${n} analisadas`}</div></div>
       <div class="stat"><div class="v">${pc(s.vpip, s.hands)}</div><div class="l">VPIP</div><div class="h">ideal 18–28% em 6</div></div>
       <div class="stat"><div class="v">${pc(s.pfr, s.hands)}</div><div class="l">PFR</div><div class="h">perto do VPIP</div></div>
@@ -38,19 +38,19 @@ function renderSession() {
   };
 }
 
-$('table').addEventListener('click', e => {
+$('strBar').addEventListener('click', e => {
   const t = e.target.closest('[data-str]');
   if (!t) return;
   strOpen = t.dataset.str === 'close' ? false : t.dataset.str; renderTable();
-  const f = $('table').querySelector(strOpen ? '.str-x' : '.str'); if (f) f.focus();
+  const f = $('strBar').querySelector(strOpen ? '.str-x' : '.str'); if (f) f.focus();
 });
 $('btnGame').onclick = () => openSetup('new');
 $('btnPrefs').onclick = () => openSetup('prefs');
-$('btnSetupClose').onclick = closeSetup;
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => { studyTab = t.dataset.tab; LAST_TAB[t.dataset.group] = studyTab; renderStudy(); });
-$('setup').addEventListener('click', e => { if (e.target.id === 'setup') closeSetup(); });
+$('btnSetupClose').onclick = () => navBack(closeSetup);
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (t.dataset.tab === studyTab) return; navPush(); studyTab = t.dataset.tab; LAST_TAB[t.dataset.group] = studyTab; renderStudy(); window.scrollTo(0, 0); });
+$('setup').addEventListener('click', e => { if (e.target.id === 'setup') navBack(closeSetup); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeSetup(); if (strOpen) { strOpen = false; renderTable(); } return; }
+  if (e.key === 'Escape') { if (!$('setup').hidden) navBack(closeSetup); if (strOpen) { strOpen = false; renderTable(); } return; }
   if (view !== 'mine') return;
   if (studyTab === 'hands' && replay && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const n = hands[replay.idx].snaps.length;

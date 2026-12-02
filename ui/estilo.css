@@ -245,7 +245,7 @@ h3 { font-family: var(--font-d); font-weight: 800; font-size: 17px; text-transfo
 .fb { display: grid; gap: 8px; }
 .fb-item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--line); }
 .fb-item.good { border-left-color: var(--good); } .fb-item.ok { border-left-color: var(--ok); } .fb-item.bad { border-left-color: var(--bad); }
-.pill { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; border-radius: 4px; padding: 1px 6px; align-self: start; margin-top: 2px; }
+.pill { white-space: nowrap; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; border-radius: 4px; padding: 1px 6px; align-self: start; margin-top: 2px; }
 .pill.good { background: rgba(92,194,141,.18); color: var(--good); } .pill.ok { background: rgba(227,181,70,.18); color: var(--ok); } .pill.bad { background: rgba(238,108,94,.18); color: var(--bad); }
 .fb-title { font-weight: 700; font-size: 14.5px; }
 .fb-text { grid-column: 2; color: var(--muted); font-size: 13.5px; }
@@ -435,7 +435,19 @@ details[open] summary { margin-bottom: 8px; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .filters .chip[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .rdecs { display: grid; gap: 8px; }
-.rdec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; text-align: left; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--good); border-radius: 10px; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.rdec { display: grid; gap: 6px; text-align: left; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--good); border-radius: 10px; color: var(--ink); font-size: 14px; }
+.rd-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.rd-head { display: grid; gap: 1px; min-width: 0; }
+.rd-head b { font-size: 14.5px; line-height: 1.3; }
+.rd-grade { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.rd-grade.good { background: rgba(92,194,141,.16); color: var(--good); } .rd-grade.ok { background: rgba(227,181,70,.16); color: var(--ok); } .rd-grade.bad { background: rgba(238,108,94,.16); color: var(--bad); }
+.rd-text { margin: 0; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rdec:has(.rd-more:not([hidden])) .rd-text { -webkit-line-clamp: unset; line-clamp: unset; display: block; }
+.rd-more { display: grid; gap: 6px; }
+.rd-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ghost.sm { padding: 4px 11px; font-size: 13px; }
+.ghost.sm.on { border-color: var(--brass); color: var(--brass); }
+.ghost.more { justify-self: center; width: 100%; padding: 10px 14px; }
 .rdec.ok { border-left-color: var(--ok); } .rdec.bad { border-left-color: var(--bad); }
 .rd-cards { display: flex; gap: 2px; } .rd-body { display: grid; gap: 2px; } .rd-meta { font-size: 12.5px; color: var(--muted); }
 
@@ -512,3 +524,24 @@ label.chip { cursor: pointer; display: inline-flex; align-items: center; }
 .pq { margin: 4px 0; font-size: 15px; } .pq.okq b { color: var(--good); } .pq.badq b:first-child { color: var(--bad); }
 .pchips { display: flex; flex-wrap: wrap; gap: 8px; } .pchips .chip { min-width: 48px; min-height: 44px; font-size: 17px; font-weight: 700; }
 .cheat td, .cheat th { padding: 6px 8px; } .cheat tr.hl td { color: var(--brass); font-weight: 700; }
+
+/* leitura da mão: faixa acima da mesa (não cobre mais os assentos) */
+.tmain, .tside { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.tmain { position: relative; gap: 6px; }
+.strbar { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; z-index: 5; }
+.strbar:empty { display: none; }
+.strbar .str { position: static; max-width: 49%; }
+.strbar .str.right { margin-left: auto; }
+.strbar .str-pop { top: 0; }
+.cheatd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+.cheatd summary { cursor: pointer; font-weight: 700; color: var(--brass); }
+.cheatd[open] summary { margin-bottom: 6px; }
+/* computador: mesa grande à esquerda, ações e coach à direita */
+@media (min-width: 1024px) {
+  #vTable.app { max-width: 1200px; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); column-gap: 28px; align-items: start; padding-top: 16px; }
+  #vTable > .tbar { grid-column: 1 / -1; }
+  #vTable > .tmain { position: sticky; top: calc(70px + env(safe-area-inset-top, 0px)); }
+  #vTable .table { height: 560px; }
+  #vTable .seat { width: 108px; }
+  .pages { max-width: 860px; }
+}

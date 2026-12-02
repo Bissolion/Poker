@@ -111,8 +111,8 @@ function renderBank() {
       <textarea id="bkText" rows="3" placeholder="${tx`…ou cole aqui o texto do backup`}"></textarea>
       <div class="seg"><button class="chip" type="button" id="bkRestore">${tx`Restaurar texto colado`}</button><span class="muted" id="bkMsg" aria-live="polite"></span></div>
     </details>`;
-  el.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { bankEdit = { kind: b.dataset.new, date: E.localDay(new Date()), time: new Date().toTimeString().slice(0, 5), format: 'spin', isNew: true }; bankDepWarned = false; bankMsg = ''; renderBank(); });
-  el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const e = es.find(x => x.id === decodeURIComponent(b.dataset.e)); if (e) { bankEdit = Object.assign({}, e); bankMsg = ''; renderBank(); } });
+  el.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { navPush(); bankEdit = { kind: b.dataset.new, date: E.localDay(new Date()), time: new Date().toTimeString().slice(0, 5), format: 'spin', isNew: true }; bankDepWarned = false; bankMsg = ''; renderBank(); });
+  el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const e = es.find(x => x.id === decodeURIComponent(b.dataset.e)); if (e) { navPush(); bankEdit = Object.assign({}, e); bankMsg = ''; renderBank(); } });
   const all = $('bankAll'); if (all) all.onclick = () => { bankShowAll = true; renderBank(); };
   const nb = $('nbSave');
   if (nb) nb.onclick = async () => {
@@ -164,7 +164,7 @@ function renderBankForm() {
     f.querySelectorAll('[data-for]').forEach(l => { const w = l.dataset.for; l.hidden = w === 'cash' ? fmt !== 'cash' : w === 'spin' ? fmt !== 'spin' : fmt === 'cash'; });
   };
   if (isGame) f.format.onchange = sync; sync();
-  $('bfBack').onclick = () => { bankEdit = null; renderBank(); };
+  $('bfBack').onclick = () => navBack(() => { bankEdit = null; renderBank(); });
   const num = x => { if (x == null || String(x).trim() === '') return null; const n = parseFloat(String(x).replace(',', '.')); return isNaN(n) ? null : n; };
   f.onsubmit = async ev => {
     ev.preventDefault();
@@ -191,10 +191,10 @@ function renderBankForm() {
       }
     }
     await idbPut('bank', [out]);
-    bankEdit = null; bankMsg = tx`Salvo.`; await loadBank(); renderBank();
+    bankMsg = tx`Salvo.`; await loadBank(); navBack(() => { bankEdit = null; renderBank(); });
   };
   const del = $('bfDel');
-  if (del) del.onclick = () => { del.outerHTML = `<span class="confirm">${tx`Apagar este lançamento?`} <button class="chip" id="bfYes" type="button">${tx`Apagar`}</button> <button class="chip" id="bfNo" type="button">${tx`Cancelar`}</button></span>`; $('bfYes').onclick = async () => { await idbDel('bank', [e.id]); bankEdit = null; bankMsg = tx`Apagado.`; await loadBank(); renderBank(); }; $('bfNo').onclick = renderBankForm; };
+  if (del) del.onclick = () => { del.outerHTML = `<span class="confirm">${tx`Apagar este lançamento?`} <button class="chip" id="bfYes" type="button">${tx`Apagar`}</button> <button class="chip" id="bfNo" type="button">${tx`Cancelar`}</button></span>`; $('bfYes').onclick = async () => { await idbDel('bank', [e.id]); bankMsg = tx`Apagado.`; await loadBank(); navBack(() => { bankEdit = null; renderBank(); }); }; $('bfNo').onclick = renderBankForm; };
 }
 
 // ---- backup em JSON: banca, regras e mãos importadas ----

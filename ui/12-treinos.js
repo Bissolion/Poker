@@ -24,9 +24,9 @@ function renderDrills() {
     const L = E.findLeaks(reg.decs, reg.hands), sug = L.length ? E.LEAK_DRILL[L[0].id] : null;
     el.innerHTML = `${tx`<p class="muted">Séries de ${DRILL_N} decisões do mesmo tipo, montadas direto no ponto da decisão. A cada 3 acertos seguidos, as mãos ficam mais perto da borda das faixas, onde a dúvida é real.</p>`}
       ${sug ? tx`<p class="muted">Sugerido para você: <b style="color:var(--ink)">${E.DRILLS[sug].name}</b>, pelo seu maior vazamento (${L[0].title.toLowerCase()}).</p>` : ''}
-      ${E.DRILL_GROUPS.map(([gk, gname]) => `<h3 class="dgroup">${gname}</h3>${gk === 'pos' ? posCheatHTML() : gk === 'hu' ? tx`<p class="muted">Um contra um: o botão também é o small blind e age primeiro antes do flop. Quase toda mão vale abrir, e all-ins pequenos se pagam com quase tudo.</p>` : gk === 'spin' ? tx`<p class="muted">Três jogadores, 25 BB e blinds subindo rápido: quase todo o jogo acontece com menos de 15 BB, decidindo all-in ou desistir.</p>` : ''}<div class="dlist">${Object.entries(E.DRILLS).filter(([, v]) => (v.group || 'mesa') === gk).map(([k, v]) => { const st = stats.drills[k]; return `<button class="drow${k === sug ? ' sug' : ''}" type="button" data-dr="${k}"><b>${v.name}</b><span>${v.desc}</span><span class="best">${st ? st.best + '/' + DRILL_N : '–'}<small>${st ? tx`recorde` : tx`novo`}</small></span></button>`; }).join('')}</div>`).join('')}
+      ${E.DRILL_GROUPS.map(([gk, gname]) => `<h3 class="dgroup">${gname}</h3>${gk === 'pos' ? `<details class="cheatd"><summary>${tx`Como contar rápido`}</summary>${posCheatHTML()}</details>` : gk === 'hu' ? tx`<p class="muted">Um contra um: o botão também é o small blind e age primeiro antes do flop. Quase toda mão vale abrir, e all-ins pequenos se pagam com quase tudo.</p>` : gk === 'spin' ? tx`<p class="muted">Três jogadores, 25 BB e blinds subindo rápido: quase todo o jogo acontece com menos de 15 BB, decidindo all-in ou desistir.</p>` : ''}<div class="dlist">${Object.entries(E.DRILLS).filter(([, v]) => (v.group || 'mesa') === gk).map(([k, v]) => { const st = stats.drills[k]; return `<button class="drow${k === sug ? ' sug' : ''}" type="button" data-dr="${k}"><b>${v.name}</b><span>${v.desc}</span><span class="best">${st ? st.best + '/' + DRILL_N : '–'}<small>${st ? tx`recorde` : tx`novo`}</small></span></button>`; }).join('')}</div>`).join('')}
       <p class="muted">${tx`Para jogar partidas inteiras desses formatos, use <b>Heads-up</b> ou <b>Spin & Go</b> em Jogo rápido, no Início.`}</p>`;
-    el.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { drill = { type: b.dataset.dr, i: 0, res: [], streak: 0 }; nextDrill(); renderDrills(); });
+    el.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { navPush(); drill = { type: b.dataset.dr, i: 0, res: [], streak: 0 }; nextDrill(); renderDrills(); });
     return;
   }
   if (drill.i >= DRILL_N) return renderDrillEnd();
@@ -45,7 +45,7 @@ function renderDrills() {
       <div class="table mini${d.n === 9 ? ' nine' : ''}">${tableHTML(drillView(g), 'md')}</div>
       <p class="pq">${tx`Mesa de ${d.n}. Todos desistiram até você. <b>Quantos jogadores ainda falam depois de você?</b>`}</p>
       <div class="pchips">${Array.from({ length: d.n - 1 }, (_, k) => `<button type="button" class="chip" data-pk="${k + 1}">${k + 1}</button>`).join('')}</div>`;
-    $('drBack').onclick = () => { drill = null; renderDrills(); };
+    $('drBack').onclick = () => navBack(() => { drill = null; renderDrills(); });
     el.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { d.ans = +b.dataset.pk; d.tAns = Date.now(); renderDrills(); });
     return;
   }
@@ -58,7 +58,7 @@ function renderDrills() {
     ${posLine}${stackLine}${ctx}
     ${fb ? `${fbHTML(fb)}${fb.tips ? tipsHTML(fb.tips) : ''}<button class="primary" id="drNext" type="button">${drill.i + 1 < DRILL_N ? tx`Próxima` : tx`Ver resultado`}</button>`
       : `<div class="btns"><button type="button" class="act fold" data-da="fold">Desistir</button><button type="button" class="act" data-da="call">${callTxt}</button><button type="button" class="act raise" data-da="raise" ${L.canRaise || push ? '' : 'disabled'}>${raiseTxt}</button></div>`}`;
-  $('drBack').onclick = () => { drill = null; renderDrills(); };
+  $('drBack').onclick = () => navBack(() => { drill = null; renderDrills(); });
   el.querySelectorAll('[data-da]').forEach(b => b.onclick = () => {
     let a = b.dataset.da; if (a === 'call' && L.canCheck) a = 'check';
     const r = E.gradeDrill(d, a);
@@ -87,6 +87,6 @@ function renderDrillEnd() {
     <div class="result"><div class="big huge">${score}/${DRILL_N}</div><div class="sub">${tx`${good} boas, ${ok} ok e ${DRILL_N - good - ok} erros. Recorde: <b>${st.best}/${DRILL_N}</b>.`}${drill.times && drill.times.length ? ' ' + tx`Tempo médio: <b>${fmtN(Math.round(drill.times.reduce((a, b) => a + b, 0) / drill.times.length * 10) / 10)} s</b> por mão. Na mesa real você tem uns 15 s; a meta aqui é ficar abaixo de 5.` : ''}</div></div>
     <div class="dprog" aria-hidden="true">${drill.res.map(r => `<i class="${r}"></i>`).join('')}</div>
     <button class="primary" id="drAgain" type="button">Treinar de novo</button>${drill.type === 'posicao' ? posCheatHTML() : ''}`;
-  $('drBack').onclick = () => { drill = null; renderDrills(); };
+  $('drBack').onclick = () => navBack(() => { drill = null; renderDrills(); });
   $('drAgain').onclick = () => { drill = { type: drill.type, i: 0, res: [], streak: drill.streak }; nextDrill(); renderDrills(); };
 }

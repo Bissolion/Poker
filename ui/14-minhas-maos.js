@@ -1,7 +1,7 @@
 // ---- Minhas mãos: históricos reais importados da GGPoker ----
 // Guarda no IndexedDB do navegador (tudo fica no aparelho). Cada partida: mãos, decisões avaliadas, nota.
 const IDB_NAME = 'mesa-treino-real', IDB_VER = 1;
-let realGames = null, realSel = null, realFilter = 'bad', realBusy = '';
+let realGames = null, realSel = null, realFilter = 'bad', realBusy = '', realShow = 15;
 function idb() {
   return new Promise((res, rej) => {
     if (!('indexedDB' in window)) return rej(new Error('sem IndexedDB'));
@@ -99,7 +99,7 @@ function renderReal() {
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
   dz.ondragleave = () => dz.classList.remove('over');
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); };
-  el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { realSel = realGames[+b.dataset.g]; renderReal(); });
+  el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { navPush(); realShow = 15; realSel = realGames[+b.dataset.g]; renderReal(); window.scrollTo(0, 0); });
   const c = $('realClear');
   if (c) c.onclick = () => { c.outerHTML = `<span class="confirm">${tx`Apagar tudo o que foi importado?`} <button class="chip" id="realYes" type="button">${tx`Apagar`}</button> <button class="chip" id="realNo" type="button">${tx`Cancelar`}</button></span>`; $('realYes').onclick = async () => { await idbDel('games', realGames.map(g => g.key)); realBusy = ''; await loadReal(); renderReal(); }; $('realNo').onclick = renderReal; };
 }
@@ -131,16 +131,25 @@ function renderRealGame() {
     </div>
     <div class="curve-box">${stackCurveSVG(g)}</div>
     <div class="filters" role="group" aria-label="${tx`Filtrar decisões`}">${[['bad', tx`Erros`], ['ok', 'Ok'], ['good', tx`Boas`], ['all', tx`Todas`]].map(([k, t]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${realFilter === k}">${t}</button>`).join('')}</div>
-    <div class="rdecs">${items.length ? items.map(({ d, h, hi }) => `
-      <button class="rdec ${d.grade}" type="button" data-hi="${hi}">
-        <span class="rd-cards">${h.cards.map(c => card(c, 'sm')).join('')}</span>
-        <span class="rd-body"><span class="rd-meta">${tx`Mão ${hi + 1}`} · ${E.STREET_LABEL[d.street]} · ${d.pos} · ${fmtN(d.stackBB)} BB · <b>${gradeWord(d.grade)}</b>${d.sizing ? ` · ${tx`tamanho`} <b class="sz-${d.sizing.grade}">${gradeWord(d.sizing.grade)}</b>` : ''}</span>
-        <b>${actWord(d)}: ${d.title}</b><span class="muted">${d.text || ''}</span>${d.street !== 'preflop' && d.why ? `<span class="rd-why">${d.why}</span>` : ''}${d.sizing && d.sizing.grade !== 'good' ? `<span class="muted">${tx`Tamanho:`} ${d.sizing.text}</span>` : ''}</span>
-      </button>`).join('') : `<p class="muted">${tx`Nenhuma decisão nesse filtro.`}</p>`}</div>`;
-  $('rgBack').onclick = () => { realSel = null; renderReal(); };
-  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { realFilter = b.dataset.f; renderRealGame(); });
-  const open = hi => { const vh = realReplayHand(g, hi); if (!vh) return; replay = { h: vh, i: firstStep(vh), showAll: false, back: () => { replay = null; renderReal(); } }; renderReplay(); };
-  el.querySelectorAll('[data-hi]').forEach(b => { b.onclick = () => open(+b.dataset.hi); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(+b.dataset.hi); } }; });
+    <div class="rdecs">${items.length ? items.slice(0, realShow).map(({ d, h, hi }, k) => `
+      <article class="rdec ${d.grade}">
+        <div class="rd-top">
+          <span class="rd-cards">${h.cards.map(c => card(c, 'sm')).join('')}</span>
+          <span class="rd-head"><span class="rd-meta">${tx`Mão ${hi + 1}`} · ${E.STREET_LABEL[d.street]} · ${d.pos} · ${fmtN(d.stackBB)} BB</span>
+          <b>${actWord(d)}: ${d.title}</b></span>
+          <span class="rd-grade ${d.grade}">${gradeWord(d.grade)}</span>
+        </div>
+        <p class="rd-text">${d.text || ''}</p>
+        <div class="rd-more" id="rdm${k}" hidden>${d.street !== 'preflop' && d.why ? `<span class="rd-why">${d.why}</span>` : ''}${d.sizing ? `<span class="muted">${tx`Tamanho`} <b class="sz-${d.sizing.grade}">${gradeWord(d.sizing.grade)}</b>: ${d.sizing.text}</span>` : ''}</div>
+        <div class="rd-acts"><button type="button" class="chip" data-hi="${hi}">${tx`Rever a mão`}</button>${(d.street !== 'preflop' && d.why) || d.sizing ? `<button type="button" class="ghost sm" data-more="${k}" aria-expanded="false" aria-controls="rdm${k}">${tx`Por quê e tamanho`}</button>` : ''}</div>
+      </article>`).join('') : `<p class="muted">${tx`Nenhuma decisão nesse filtro.`}</p>`}</div>
+    ${items.length > realShow ? `<button class="ghost more" type="button" id="rdMore">${tx`Mostrar mais (${items.length - realShow})`}</button>` : ''}`;
+  $('rgBack').onclick = () => navBack(() => { realSel = null; renderReal(); });
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { realFilter = b.dataset.f; realShow = 15; renderRealGame(); });
+  const open = hi => { const vh = realReplayHand(g, hi); if (!vh) return; navPush(); window.scrollTo(0, 0); replay = { h: vh, i: firstStep(vh), showAll: false, back: () => { replay = null; renderReal(); } }; renderReplay(); };
+  el.querySelectorAll('[data-hi]').forEach(b => { b.onclick = () => open(+b.dataset.hi); });
+  el.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const m = $('rdm' + b.dataset.more), on = m.hidden; m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on', on); });
+  const more = $('rdMore'); if (more) more.onclick = () => { realShow += 15; renderRealGame(); };
 }
 // mão importada → formato do visualizador (o herói vai para o lugar 0)
 function realReplayHand(g, hi) {

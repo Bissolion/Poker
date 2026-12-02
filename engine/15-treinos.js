@@ -223,4 +223,4 @@ function gradeDrill(d, action, rng = Math.random) {
 }
 // Treino sugerido para cada vazamento
 const LEAK_DRILL_HU = { hu: 'hu_push', spin: 'spin_push' };
-const LEAK_DRILL = { vpip: 'abrir', pfr: 'abrir', gap: 'abrir', vpip_UTG: 'abrir', vpip_MP: 'abrir', vpip_CO: 'abrir', vpip_BTN: 'abrir', vpip_SB: 'abrir', vpip_BB: 'defesa', threebet: 'defesa', fold3bet: 'defesa', cbet: 'cbet', foldcbet: 'projetos', wtsd: 'river', wsd: 'river', af: 'segunda', rivercall: 'river' };
+const LEAK_DRILL = { vpip: 'posicao', pfr: 'abrir', gap: 'abrir', vpip_UTG: 'posicao', vpip_MP: 'posicao', vpip_CO: 'abrir', vpip_BTN: 'abrir', vpip_SB: 'abrir', vpip_BB: 'defesa', threebet: 'defesa', fold3bet: 'defesa', cbet: 'cbet', foldcbet: 'projetos', wtsd: 'river', wsd: 'river', af: 'segunda', rivercall: 'river' };

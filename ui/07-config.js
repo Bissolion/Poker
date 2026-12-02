@@ -3,7 +3,7 @@ let draft = null;
 const segHTML = (key, opts, val) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" class="chip" data-k="${key}" data-v="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
 const SKILL_HINT = { easy: tx`Os bots erram mais, pagam no automático e quase não blefam. Bom para começar.`, normal: tx`Cada bot joga o próprio estilo sem grandes erros.`, hard: tx`Os bots erram pouco, apostam de novo no flop e exploram suas tendências.` };
 let setupMode = 'new';
-function openSetup(mode = 'new') { setupMode = mode; draft = { ...cfg }; $('setupTitle').textContent = mode === 'prefs' ? tx`Ajustes` : tx`Novo jogo`; $('setup').hidden = false; renderSetup(); $('btnSetupClose').focus(); }
+function openSetup(mode = 'new') { navPush(); setupMode = mode; draft = { ...cfg }; $('setupTitle').textContent = mode === 'prefs' ? tx`Ajustes` : tx`Novo jogo`; $('setup').hidden = false; renderSetup(); $('btnSetupClose').focus(); }
 function closeSetup() { $('setup').hidden = true; }
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (!$('setup').hidden) renderSetup(); });
@@ -48,7 +48,7 @@ function renderSetup() {
     if (k === 'speed') { prefs.speed = v; saveCfg(); } else draft[k] = v;
     renderSetup();
   });
-  if (setupMode === 'new') { $('btnStart').onclick = () => { closeSetup(); newGame(draft); go('table'); }; return; }
+  if (setupMode === 'new') { $('btnStart').onclick = () => { closeSetup(); newGame(draft); showView('table'); }; return; }
   $('adaptOn').onchange = e => { prefs.adapt = e.target.checked; saveCfg(); applyAdapt(); };
   $('strOn').onchange = e => { prefs.showStrength = e.target.checked; saveCfg(); renderTable(); };
   $('soundOn').onchange = e => { prefs.sound = e.target.checked; saveCfg(); sfx.unlock(); setTimeout(() => sfx.chip(), 60); };

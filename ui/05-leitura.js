@@ -158,7 +158,7 @@ function renderActions() {
       </div>
     </div>`;
     $('btnNext').onclick = () => tour && tour.over ? newGame(cfg) : nextHand();
-    $('btnReplay').onclick = () => { replay = { idx: 0, i: firstStep(hands[0]), showAll: false }; openStudy('hands'); };
+    $('btnReplay').onclick = () => openStudyAfter('hands', () => { replay = { idx: 0, i: firstStep(hands[0]), showAll: false }; });
     return;
   }
   const mine = g.toAct === 0 && decision;
