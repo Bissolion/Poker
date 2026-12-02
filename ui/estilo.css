@@ -509,3 +509,6 @@ label.chip { cursor: pointer; display: inline-flex; align-items: center; }
   .h-hero { grid-template-columns: 1.4fr 1fr; align-items: center; gap: 28px; }
   .hero-act { grid-template-columns: 1fr; }
 }
+.pq { margin: 4px 0; font-size: 15px; } .pq.okq b { color: var(--good); } .pq.badq b:first-child { color: var(--bad); }
+.pchips { display: flex; flex-wrap: wrap; gap: 8px; } .pchips .chip { min-width: 48px; min-height: 44px; font-size: 17px; font-weight: 700; }
+.cheat td, .cheat th { padding: 6px 8px; } .cheat tr.hl td { color: var(--brass); font-weight: 700; }

@@ -1,5 +1,6 @@
 // ---------- Treinos: situações montadas direto no ponto da decisão ----------
 const DRILLS = {
+  posicao: { name: tx`Posição relâmpago`, desc: tx`Mesa de 9, 6 ou 3. Conte quantos falam depois de você e decida rápido.`, group: 'pos' },
   abrir: { name: tx`Abrir ou desistir`, desc: tx`Todos desistiram até você. Abre ou larga?` },
   defesa: { name: tx`Defender o big blind`, desc: tx`Alguém abriu e você está no big blind.` },
   pushfold: { name: tx`All-in ou desistir`, desc: tx`Stack curto: vai all-in, paga ou larga?` },
@@ -13,10 +14,10 @@ const DRILLS = {
   spin_push: { name: tx`All-in ou desistir com 3 na mesa`, desc: tx`Spin & Go com 2 a 12 BB: all-in, paga ou larga?`, group: 'spin' },
   spin_call: { name: tx`Pagar o all-in`, desc: tx`Alguém foi all-in no Spin. Você paga?`, group: 'spin' },
 };
-const DRILL_GROUPS = [['mesa', tx`Mesa de 6`], ['hu', 'Heads-up'], ['spin', 'Spin & Go']];
+const DRILL_GROUPS = [['pos', tx`Posição`], ['mesa', tx`Mesa de 6`], ['hu', 'Heads-up'], ['spin', 'Spin & Go']];
 const SEATS6 = [0, 1, 2, 3, 4, 5];
 const drillRng = rng => (a, b) => a + Math.floor(rng() * (b - a + 1));
-const SMALL_ROSTER = [['Marta', 'tag'], ['Diego', 'lag'], ['Seu Zé', 'station'], ['Helena', 'nit'], ['Rafa', 'bal']];
+const SMALL_ROSTER = [['Marta', 'tag'], ['Diego', 'lag'], ['Seu Zé', 'station'], ['Helena', 'nit'], ['Rafa', 'bal'], ['Bia', 'tag'], ['Caio', 'lag'], ['Dona Lu', 'nit']];
 function drillGameN(rng, n, stack = 1000) {
   const pick = shuffle(SMALL_ROSTER.slice(), rng).slice(0, n - 1);
   return new Game([{ name: tx`Você`, isHuman: true }, ...pick.map(([name, k]) => ({ name, profile: PROFILES[k] }))], { stack, rng });
@@ -56,6 +57,18 @@ const nearEdge = (sc, level) => cls => {
 };
 function makeDrill(type, level = 0, rng = Math.random) {
   const R = drillRng(rng), edge = rng() < 0.35 + level * 0.2;
+  if (type === 'posicao') {
+    // mesa de 9, 6 ou 3; todos desistem até você; a pergunta é quantos ainda falam depois
+    const n = [9, 9, 6, 6, 3][R(0, 4)], g = n === 6 ? drillGame(rng) : drillGameN(rng, n);
+    const opts = n === 9 ? ['UTG', 'UTG1', 'UTG2', 'LJ', 'HJ', 'CO', 'BTN', 'SB'] : n === 6 ? ['UTG', 'MP', 'CO', 'BTN', 'SB'] : ['BTN', 'SB'];
+    const pos = opts[R(0, opts.length - 1)];
+    seatButtonFor(g, pos); g.startHand();
+    const sc = rangeScenario(pos, n, 0, null, false, false);
+    rigDeck(g, [pickHole(g, rng, edge ? nearEdge(sc, level) : null)], []);
+    while (g.toAct !== 0) g.act(g.toAct, { type: 'fold' });
+    const behind = g.players.filter((p, i) => i !== 0 && !p.folded).length;
+    return { g, type, n, pos, behind, pct: Math.round(rangePct({ ...sc.raise }) * 100) };
+  }
   if (type === 'abrir') {
     const g = drillGame(rng), pos = ['UTG', 'MP', 'CO', 'BTN', 'SB'][R(0, 4)];
     seatButtonFor(g, pos); g.startHand();
