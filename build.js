@@ -16,7 +16,10 @@ const ui = `(() => {\n${join('ui', '.js')}})();`;
 const en = fs.existsSync(path.join(dir, 'i18n/en.json')) ? JSON.stringify(JSON.parse(read('i18n/en.json'))) : '{}';
 // Idioma escolhido (ou o do aparelho) antes do motor carregar; trocar de idioma recarrega a página
 const langScript = `<script>var POKER_LANG = (function () { try { var v = localStorage.getItem('mesa-treino-lang'); if (v) return v; } catch (e) {} return /^pt/i.test(navigator.language || 'pt') ? 'pt' : 'en'; })(); document.documentElement.lang = POKER_LANG === 'en' ? 'en' : 'pt-BR'; var POKER_EN = ${en.replace(/<\//g, '<\\/')};</script>`;
-const page = `${read('ui/head.html')}<style>\n${read('ui/estilo.css')}</style>\n\n${read('ui/corpo.html')}\n${langScript}\n<script>${engine}</script>\n<script>\n${ui}\n</script>\n`;
+// data da versão (horário de Brasília), mostrada em Ajustes para saber se o app atualizou
+const built = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+const verScript = `<script>var MESA_VER = '${built}';</script>`;
+const page = `${read('ui/head.html')}<style>\n${read('ui/estilo.css')}</style>\n\n${read('ui/corpo.html')}\n${langScript}\n${verScript}\n<script>${engine}</script>\n<script>\n${ui}\n</script>\n`;
 fs.writeFileSync(path.join(dir, 'mesa-de-treino.html'), page);
 
 // ---- PWA ----
@@ -45,7 +48,24 @@ const index = `<!doctype html>
 ${headPart}</head>
 <body>
 ${bodyPart}
-<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>
+// atualização do app instalado: procura versão nova ao abrir e ao voltar para o app; quando chega, oferece recarregar
+if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    r.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || document.getElementById('updBar')) return;
+    const en = window.POKER_LANG === 'en', b = document.createElement('div');
+    b.id = 'updBar'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>' + (en ? 'A new version of the app is ready.' : 'Tem versão nova do app.') + '</span><button type="button">' + (en ? 'Update' : 'Atualizar') + '</button>';
+    b.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(b);
+  });
+});
+</script>
 </body>
 </html>
 `;
@@ -71,7 +91,7 @@ const FONTS = 'mesa-fonts';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -84,7 +104,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // Página: tenta a rede (para pegar atualizações) e cai no cache sem internet
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req)
+    e.respondWith(fetch(req, { cache: 'no-cache' })
       .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return res; })
       .catch(() => caches.match('index.html')));
     return;
